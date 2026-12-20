@@ -1,0 +1,12 @@
+[
+  { "p": "chi mette il ketchup sulla pizza commette un crimine", "c": "Chiacchera culinaria" },
+  { "p": "il weekend passa sempre troppo in fretta", "c": "Vita quotidiana" },
+  { "p": "la valigia è sempre più piena al ritorno", "c": "Vacanze" },
+  { "p": "una coccola nelle giornate fredde", "c": "Il minestrone" },
+  { "p": "se perdo ancora a carte me ne vado", "c": "Quattro amici al bar" },
+  { "p": "vestita coordinata anche dopo un’operazione", "l": ["vestita", "coordinata", "anche dopo un’", "operazione"], "c": "Flora Perini" },
+  { "p": "mille puntate per baciarsi e poi addio", "c": "Amore in Turchia" },
+  { "p": "mazzo di fiori", "c": "Un galantuomo ci si presenta al primo appuntamento" },
+  { "p": "piove sempre quando lavi la macchina", "c": "Inevitabile" },
+  { "p": "caffè e la pillola per la pressione", "c": "Colazione dei campioni" }
+]

@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tabellone Ruota della Fortuna</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root {
+  color-scheme: dark;
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  --stage: #07112b; --board: #1646a8; --board-edge: #0b2a6e; --well: #0b2250;
+  --tile: #dbe7f7; --tile-shade: #b6cbe6; --paper: #fff; --ink: #0d1a3a;
+  --gold: #f3b82b; --gold-ink: #1d1400; --fg: #eaf0fb; --muted: #a4b6d8;
+  --line: #2a4a92; --key: #14306e; --hit: #15804a; --miss: #e5484d;
+  --font-display: 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif;
+  --font-body: 'Barlow', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+html { scroll-padding-top: env(safe-area-inset-top, 0px); height: 100%; }
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+body {
+  margin: 0; height: 100%;
+  display: grid; place-items: center; overflow: hidden;
+  background: var(--stage); color: var(--fg);
+  font: 400 1rem/1.4 var(--font-body);
+}
+
+/* Palco 16:9: si adatta alla finestra senza mai uscirne */
+.stage {
+  --w: min(100vw, calc((100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) * 16 / 9));
+  width: var(--w); height: calc(var(--w) * 9 / 16);
+  container-type: size; position: relative;
+  display: grid; justify-items: center; align-content: center; gap: 1.1cqw;
+  background-image: radial-gradient(120% 80% at 50% 0%, #112662 0%, var(--stage) 62%);
+}
+h1 {
+  margin: 0;
+  font: 700 4cqw/1 var(--font-display);
+  letter-spacing: .08em; text-transform: uppercase; color: var(--gold);
+}
+
+/* Tabellone */
+.board {
+  container-type: inline-size; position: relative;
+  width: 74cqw; padding: 2cqw; border-radius: 1.2cqw;
+  background: linear-gradient(160deg, var(--board), #123a8e 60%, var(--board-edge));
+  box-shadow: 0 0 0 .25cqw var(--gold), 0 0 0 .5cqw var(--board-edge), 0 2cqw 4cqw -1.5cqw rgba(0,0,0,.75);
+}
+.board.shake { animation: shake .4s ease; }
+@keyframes shake { 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(3px); } }
+.grid { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: .8cqw; perspective: 1400px; }
+.void, .blank, .tile { aspect-ratio: 3 / 4; border-radius: .6cqw; }
+.void { visibility: hidden; }
+.blank { background: var(--well); box-shadow: inset 0 .3cqw .7cqw rgba(0,0,0,.5); }
+.tile { position: relative; transform-style: preserve-3d; transition: transform .7s cubic-bezier(.3,.7,.2,1); }
+.tile.revealed { transform: rotateX(180deg); }
+.tile.instant { transition: none; }
+.face { position: absolute; inset: 0; display: grid; place-items: center; border-radius: .6cqw; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.front { background: linear-gradient(180deg, var(--tile), var(--tile-shade)); box-shadow: inset 0 .25cqw 0 rgba(255,255,255,.75), inset 0 -.3cqw .5cqw rgba(0,0,0,.2); }
+.back { background: var(--paper); color: var(--ink); transform: rotateX(180deg); font: 700 5.4cqw/1 var(--font-display); padding-bottom: .3cqw; box-shadow: inset 0 -.3cqw .5cqw rgba(0,0,0,.12); }
+.board.done .back { background: #fff3c9; }
+
+/* Targa con l'indizio */
+.plate {
+  margin-top: 1.6cqw; padding: .9cqw 1.6cqw;
+  display: flex; justify-content: space-between; align-items: center; gap: 1.5cqw;
+  background: var(--well); border-radius: .9cqw; color: var(--gold);
+  font: 600 2.1cqw/1.25 var(--font-display); letter-spacing: .08em; text-transform: uppercase;
+}
+.plate span:last-child { flex: none; color: var(--fg); font-size: 1.5cqw; letter-spacing: .12em; font-variant-numeric: tabular-nums; }
+.xmark { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; border-radius: 1.2cqw; background: rgba(7,17,43,.55); color: var(--miss); pointer-events: none; }
+.xmark svg { width: 34%; height: auto; filter: drop-shadow(0 6px 18px rgba(0,0,0,.5)); }
+.xmark.show { animation: xfade 1.4s ease both; }
+.xmark.show svg { animation: xpop .5s cubic-bezier(.2,1.4,.4,1) both; }
+@keyframes xfade { 0% { opacity: 0; } 12% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes xpop { from { transform: scale(.6); } to { transform: scale(1); } }
+
+/* Comandi */
+.controls { width: 74cqw; display: grid; gap: 1cqw; }
+.row1 { display: flex; align-items: center; gap: 1.2cqw; }
+#letter {
+  width: 5.2cqw; height: 4.6cqw; text-align: center; text-transform: uppercase;
+  font: 700 3cqw/1 var(--font-display); color: var(--fg);
+  background: var(--well); border: .2cqw solid var(--line); border-radius: .8cqw; caret-color: var(--gold);
+}
+.guess { display: flex; gap: 1cqw; }
+.btn {
+  min-height: 4.6cqw; padding: 0 1.8cqw; border-radius: .8cqw;
+  border: .2cqw solid var(--line); background: transparent; color: var(--fg);
+  font: 600 1.7cqw/1 var(--font-body); cursor: pointer;
+}
+.btn.primary { background: var(--gold); border-color: var(--gold); color: var(--gold-ink); font-weight: 700; }
+.btn:disabled, #letter:disabled { opacity: .45; cursor: not-allowed; }
+.msg { margin: 0; flex: 1; font-size: 1.9cqw; line-height: 1.25; }
+.msg[data-tone="hit"] { color: #5be39a; }
+.msg[data-tone="miss"] { color: #ff8b8f; }
+.msg[data-tone="warn"] { color: var(--gold); }
+.keys { display: grid; grid-template-columns: repeat(26, minmax(0, 1fr)); gap: .4cqw; }
+.key {
+  height: 3.4cqw; padding: 0; background: var(--key); color: var(--fg);
+  border: .1cqw solid var(--line); border-radius: .5cqw;
+  font: 700 1.9cqw/1 var(--font-display); cursor: pointer;
+}
+.key.hit { background: var(--hit); border-color: var(--hit); color: #fff; }
+.key.miss { background: #3a1b2a; border-color: #5b2a3e; color: #ff9aa0; text-decoration: line-through; }
+.key:disabled { cursor: default; }
+button:focus-visible, input:focus-visible { outline: .25cqw solid var(--gold); outline-offset: .2cqw; }
+@media (prefers-reduced-motion: reduce) {
+  .tile, .tile.revealed { transition: none !important; }
+  .board.shake, .xmark.show svg { animation: none; }
+  .xmark.show { animation: none; opacity: 1; }
+}
+.count-badge { position: absolute; top: 1.6cqw; right: 3cqw; margin: 0; font: 600 1.7cqw/1 var(--font-display); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); font-variant-numeric: tabular-nums; }
+.count-badge b { color: var(--gold); font-weight: 700; }
+.intro { position: absolute; inset: 0; z-index: 10; display: grid; justify-items: center; align-content: center; gap: 1.6cqw; text-align: center; background: radial-gradient(120% 80% at 50% 0%, #112662 0%, var(--stage) 62%); }
+.intro h2 { margin: 0; font: 700 6.2cqw/1 var(--font-display); letter-spacing: .08em; text-transform: uppercase; color: var(--gold); }
+.intro .sub { margin: 0; font: 600 2.4cqw/1 var(--font-display); letter-spacing: .4em; text-transform: uppercase; color: var(--muted); }
+.wheel { position: relative; width: 14cqw; aspect-ratio: 1; border-radius: 50%; border: .5cqw solid var(--gold); box-shadow: 0 0 0 .5cqw var(--board-edge), 0 1.6cqw 3cqw -1cqw rgba(0,0,0,.7); background: conic-gradient(#e5484d 0 12.5%, #f3b82b 0 25%, #15804a 0 37.5%, #1646a8 0 50%, #e5484d 0 62.5%, #f3b82b 0 75%, #15804a 0 87.5%, #1646a8 0); animation: spin 26s linear infinite; }
+.wheel::after { content: ''; position: absolute; inset: 38%; border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 .3cqw var(--board-edge); }
+@keyframes spin { to { transform: rotate(360deg); } }
+.name { display: flex; gap: .8cqw; justify-content: center; margin: .6cqw 0 1cqw; padding: 1.6cqw 2cqw; border-radius: 1.2cqw; background: linear-gradient(160deg, var(--board), #123a8e 60%, var(--board-edge)); box-shadow: 0 0 0 .25cqw var(--gold), 0 0 0 .5cqw var(--board-edge), 0 2cqw 4cqw -1.5cqw rgba(0,0,0,.75); }
+.name i { font-style: normal; width: 4.6cqw; aspect-ratio: 3 / 4; display: grid; place-items: center; border-radius: .6cqw; background: var(--paper); color: var(--ink); font: 700 4.8cqw/1 var(--font-display); padding-bottom: .3cqw; box-shadow: inset 0 -.3cqw .5cqw rgba(0,0,0,.12); }
+.name i.sp { width: 2.4cqw; background: none; box-shadow: none; }
+.intro .btn { min-height: 5.2cqw; padding: 0 4cqw; font-size: 2.2cqw; }
+@media (prefers-reduced-motion: reduce) { .wheel { animation: none; } }
+</style>
+</head>
+<body>
+<main class="stage">
+  <p class="count-badge" id="num"></p>
+  <section class="intro" id="intro" aria-label="Schermata iniziale">
+    <div class="wheel" aria-hidden="true"></div>
+    <h2>La Ruota della Fortuna</h2>
+    <p class="sub">Edizione limitata</p>
+    <div class="name" id="name" role="img" aria-label="Flora Perini"></div>
+    <button class="btn primary" id="begin" type="button">Inizia</button>
+  </section>
+  <h1>La Ruota della Fortuna</h1>
+
+  <section class="board" id="board" role="img" aria-label="Tabellone">
+    <div class="grid" id="grid"></div>
+    <div class="plate"><span id="clue"></span><span id="count">0 / 0 lettere</span></div>
+    <div class="xmark" id="xmark" hidden aria-hidden="true">
+      <svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="14" stroke-linecap="round"><path d="M18 18L82 82M82 18L18 82"/></svg>
+    </div>
+  </section>
+
+  <section class="controls" aria-label="Comandi di gioco">
+    <div class="row1">
+      <form class="guess" id="guess" autocomplete="off">
+        <input id="letter" type="text" maxlength="2" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Lettera" aria-describedby="msg">
+        <button class="btn primary" id="go" type="submit">Prova</button>
+      </form>
+      <p class="msg" id="msg" role="status" aria-live="polite"></p>
+      <button class="btn" id="wrong" type="button">Frase sbagliata</button>
+      <button class="btn" id="reveal" type="button">Svela la frase</button>
+      <button class="btn primary" id="next" type="button" hidden>Prossima frase</button>
+    </div>
+    <div class="keys" id="keys" aria-label="Lettere provate"></div>
+  </section>
+</main>
+
+<script>
+(function () {
+  // ===== FRASI DEL GIOCO =====
+  // p = frase da indovinare, c = indizio mostrato sotto il tabellone.
+  // Per aggiungere una frase basta aggiungere una riga all'elenco.
+  var PHRASES = [
+    { p: 'chi mette il ketchup sulla pizza commette un crimine', c: 'Chiacchera culinaria' },
+    { p: 'il weekend passa sempre troppo in fretta', c: 'Vita quotidiana' },
+    { p: 'la valigia è sempre più piena al ritorno', c: 'Vacanze' },
+    { p: 'una coccola nelle giornate fredde', c: 'Il minestrone' },
+    { p: 'se perdo ancora a carte me ne vado', c: 'Quattro amici al bar' },
+    { p: 'vestita coordinata anche dopo un’operazione', l: ['vestita', 'coordinata', 'anche dopo un’', 'operazione'], c: 'Flora Perini' },
+    { p: 'mille puntate per baciarsi e poi addio', c: 'Amore in Turchia' },
+    { p: 'mazzo di fiori', c: 'Un galantuomo ci si presenta al primo appuntamento' },
+    { p: 'piove sempre quando lavi la macchina', c: 'Inevitabile' },
+    { p: 'caffè e la pillola per la pressione', c: 'Colazione dei campioni' }
+  ];
+
+  var ROW_W = [12, 14, 14, 12], COLS = 14;
+  var $ = function (id) { return document.getElementById(id); };
+  var grid = $('grid'), board = $('board'), msg = $('msg'), keysEl = $('keys'), clueEl = $('clue');
+  var input = $('letter'), goBtn = $('go'), countEl = $('count'), xmark = $('xmark'), revealBtn = $('reveal'), nextBtn = $('next'), wrongBtn = $('wrong');
+  var state = { index: 0, tried: new Set(), tiles: [], rows: [], done: false, total: 0, found: 0 };
+
+  function strip(s) { return s.normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+
+  // Dispone la frase su al massimo 4 righe, in modo equilibrato
+  function layout(phrase) {
+    var words = phrase.normalize('NFC').toUpperCase().trim().split(/\s+/).filter(Boolean);
+    var n = words.length;
+    if (!n || n > 22) return null;
+    var best = null;
+    for (var mask = 0; mask < (1 << (n - 1)); mask++) {
+      var lines = [], cur = [words[0]];
+      for (var i = 1; i < n; i++) {
+        if ((mask >> (i - 1)) & 1) { lines.push(cur.join(' ')); cur = [words[i]]; } else cur.push(words[i]);
+      }
+      lines.push(cur.join(' '));
+      if (lines.length > 4) continue;
+      var mean = lines.reduce(function (a, l) { return a + l.length; }, 0) / lines.length;
+      var spread = lines.reduce(function (a, l) { return a + Math.pow(l.length - mean, 2); }, 0);
+      lines.slice(0, -1).forEach(function (l) { if (l.split(' ').pop().length <= 2) spread += 8; });
+      for (var s = 0; s <= 4 - lines.length; s++) {
+        var fits = lines.every(function (l, k) { return l.length <= ROW_W[s + k]; });
+        if (!fits) continue;
+        var score = spread + Math.abs(s - (4 - lines.length) / 2) * 2;
+        if (!best || score < best.score) {
+          best = { score: score, lines: lines.map(function (text, k) { return { row: s + k, text: text }; }) };
+        }
+      }
+    }
+    return best && best.lines;
+  }
+
+  function div(cls) { var d = document.createElement('div'); d.className = cls; return d; }
+
+  function build() {
+    var cur = PHRASES[state.index];
+    var lines = cur.l ? cur.l.map(function (t, i) { return { row: i, text: t.toUpperCase() }; }) : (layout(cur.p) || []);
+    clueEl.textContent = cur.c;
+    grid.textContent = '';
+    state.tiles = []; state.rows = [[], [], [], []];
+    state.tried = new Set(); state.done = false; state.found = 0;
+    var mat = [0, 1, 2, 3].map(function () { return new Array(COLS).fill(''); });
+    lines.forEach(function (ln) {
+      var base = (COLS - ROW_W[ln.row]) / 2, off = Math.floor((ROW_W[ln.row] - ln.text.length) / 2);
+      Array.from(ln.text).forEach(function (ch, i) { mat[ln.row][base + off + i] = ch; });
+    });
+    for (var r = 0; r < 4; r++) {
+      var base = (COLS - ROW_W[r]) / 2;
+      for (var c = 0; c < COLS; c++) {
+        var ch = mat[r][c], el;
+        if (c < base || c >= COLS - base) {
+          el = div('void');
+        } else if (!ch || ch === ' ') {
+          el = div('blank'); state.rows[r].push(null);
+        } else {
+          var key = strip(ch), isLetter = /^[A-Z]$/.test(key);
+          el = div('tile');
+          el.innerHTML = '<span class="face front"></span><span class="face back"></span>';
+          el.lastChild.textContent = ch;
+          var t = { el: el, ch: ch, key: isLetter ? key : '', revealed: !isLetter };
+          if (!isLetter) el.classList.add('revealed', 'instant');
+          state.tiles.push(t); state.rows[r].push(t);
+        }
+        grid.appendChild(el);
+      }
+    }
+    state.total = state.tiles.filter(function (t) { return t.key; }).length;
+    board.classList.remove('done');
+    updateCount(); updateAria();
+  }
+
+  function updateCount() { countEl.textContent = state.found + ' / ' + state.total + ' lettere'; }
+
+  function updateAria() {
+    var rows = state.rows.map(function (cells) {
+      return cells.map(function (t) { return t ? (t.revealed ? t.ch : '_') : ' '; }).join('').trim();
+    }).filter(Boolean);
+    board.setAttribute('aria-label', 'Frase da indovinare, ' + state.found + ' lettere su ' + state.total + ' scoperte: ' + rows.join(' / '));
+  }
+
+  function say(text, tone) { msg.textContent = text; msg.dataset.tone = tone || ''; }
+
+  var keyEls = {};
+  function buildKeys() {
+    keysEl.textContent = '';
+    'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').forEach(function (L) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'key'; b.textContent = L;
+      b.setAttribute('aria-label', 'Prova la lettera ' + L);
+      b.addEventListener('click', function () { guess(L); });
+      keysEl.appendChild(b); keyEls[L] = b;
+    });
+  }
+  function markKey(L, cls) { var k = keyEls[L]; k.classList.add(cls); k.disabled = true; }
+
+  var xTimer;
+  function showX() {
+    xmark.hidden = false; xmark.classList.remove('show'); void xmark.offsetWidth; xmark.classList.add('show');
+    board.classList.remove('shake'); void board.offsetWidth; board.classList.add('shake');
+    clearTimeout(xTimer);
+    xTimer = setTimeout(function () { xmark.hidden = true; xmark.classList.remove('show'); }, 1400);
+  }
+
+  function reveal(t, delay) {
+    t.el.style.transitionDelay = delay + 'ms';
+    t.el.classList.add('revealed');
+    t.revealed = true;
+  }
+
+  function finish(text, tone) {
+    state.done = true;
+    board.classList.add('done');
+    input.disabled = true; goBtn.disabled = true; revealBtn.hidden = true; wrongBtn.hidden = true;
+    nextBtn.hidden = state.index >= PHRASES.length - 1;
+    say(text, tone);
+  }
+
+  function guess(raw) {
+    if (state.done) return;
+    var L = strip((raw || '').toUpperCase()).trim();
+    if (!/^[A-Z]$/.test(L)) { say('Scrivi una sola lettera dell’alfabeto.', 'warn'); return; }
+    if (state.tried.has(L)) { say('La ' + L + ' è già stata provata.', 'warn'); return; }
+    state.tried.add(L);
+    var hits = state.tiles.filter(function (t) { return t.key === L && !t.revealed; });
+    if (hits.length) {
+      hits.forEach(function (t, i) { reveal(t, i * 220); });
+      state.found += hits.length;
+      markKey(L, 'hit'); updateCount(); updateAria();
+      if (state.found === state.total) finish('Frase completata!', 'hit');
+      else say(hits.length === 1 ? 'Sì! C’è una ' + L + '.' : 'Sì! Ci sono ' + hits.length + ' ' + L + '.', 'hit');
+    } else {
+      markKey(L, 'miss'); showX();
+      say('La ' + L + ' non c’è.', 'miss');
+    }
+  }
+
+  function startPhrase() {
+    build(); buildKeys();
+    $('num').innerHTML = 'Frase <b>' + (state.index + 1) + '</b> / ' + PHRASES.length;
+    input.disabled = false; goBtn.disabled = false;
+    revealBtn.hidden = false; wrongBtn.hidden = false; nextBtn.hidden = true;
+    input.value = '';
+    say('Scrivi una lettera e premi Prova.', '');
+    if (started && window.matchMedia && window.matchMedia('(pointer: fine)').matches) input.focus({ preventScroll: true });
+  }
+
+  var started = false;
+  'FLORA PERINI'.split('').forEach(function (ch) {
+    var s = document.createElement('i');
+    if (ch === ' ') s.className = 'sp'; else s.textContent = ch;
+    $('name').appendChild(s);
+  });
+  $('begin').addEventListener('click', function () {
+    started = true; $('intro').hidden = true;
+    if (window.matchMedia && window.matchMedia('(pointer: fine)').matches) input.focus({ preventScroll: true });
+  });
+  $('begin').focus({ preventScroll: true });
+
+  input.addEventListener('input', function () { input.value = input.value.slice(-1).toUpperCase(); });
+  $('guess').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var v = input.value; input.value = '';
+    guess(v);
+    if (!state.done) input.focus({ preventScroll: true });
+  });
+  revealBtn.addEventListener('click', function () {
+    if (state.done) return;
+    state.tiles.filter(function (t) { return !t.revealed; }).forEach(function (t, i) { reveal(t, i * 70); });
+    state.found = state.total; updateCount(); updateAria();
+    finish('Frase svelata.', '');
+  });
+  wrongBtn.addEventListener('click', function () {
+    if (state.done) return;
+    showX();
+    say('Frase sbagliata. Si va avanti.', 'miss');
+  });
+  nextBtn.addEventListener('click', function () {
+    if (state.index < PHRASES.length - 1) { state.index++; startPhrase(); }
+  });
+
+  startPhrase();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>La Ruota della Fortuna - Ruota</title>
+<meta name="claude:search" content="Ruota della fortuna a spicchi da girare, formato 16:9 per televisore. Gli spicchi danno da 1 a 10 stelle, ci sono Passa, Bancarotta, Jolly e Mistero. Tre squadre con il conteggio delle stelle. Stile da game show con cornice blu e oro.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root {
+  color-scheme: dark; box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px);
+  --stage: #07112b; --board: #1646a8; --board-edge: #0b2a6e; --well: #0b2250;
+  --paper: #fff; --ink: #0d1a3a; --gold: #f3b82b; --gold-ink: #1d1400;
+  --fg: #eaf0fb; --muted: #a4b6d8; --line: #2a4a92; --miss: #e5484d;
+  --font-display: 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif;
+  --font-body: 'Barlow', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+html { scroll-padding-top: env(safe-area-inset-top, 0px); height: 100%; }
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+body { margin: 0; height: 100%; display: grid; place-items: center; overflow: hidden; background: var(--stage); color: var(--fg); font: 400 1rem/1.4 var(--font-body); }
+.stage {
+  --w: min(100vw, calc((100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) * 16 / 9));
+  width: var(--w); height: calc(var(--w) * 9 / 16);
+  container-type: size; position: relative;
+  display: grid; justify-items: center; align-content: center; gap: .8cqw;
+  background-image: radial-gradient(120% 80% at 50% 0%, #112662 0%, var(--stage) 62%);
+}
+h1 { position: absolute; top: 1.6cqw; left: 2.4cqw; margin: 0; font: 700 2.1cqw/1 var(--font-display); letter-spacing: .08em; text-transform: uppercase; color: var(--gold); }
+
+/* Ruota */
+#wheel { height: 44cqw; width: calc(44cqw * 212 / 214); display: block; overflow: visible; filter: drop-shadow(0 1.4cqw 2cqw rgba(0,0,0,.55)); }
+#wheel text { font-family: var(--font-display); font-weight: 700; letter-spacing: .04em; pointer-events: none; }
+#hub { cursor: pointer; outline: none; }
+#hub:hover circle, #hub:focus-visible circle { stroke: #fff; }
+.w.win { animation: blink .5s 4; }
+@keyframes blink { 50% { opacity: .3; } }
+
+/* Squadre */
+.teams { width: 72cqw; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.2cqw; }
+.team { display: grid; gap: .35cqw; }
+.tname { height: 2.2cqw; border-radius: .5cqw; border: .2cqw solid var(--line); background: var(--well); color: var(--muted); font: 700 1.35cqw/1 var(--font-display); letter-spacing: .1em; text-transform: uppercase; cursor: pointer; }
+.team.sel .tname { background: var(--gold); border-color: var(--gold); color: var(--gold-ink); }
+.pot { height: 2.9cqw; display: flex; align-items: center; justify-content: center; gap: .5cqw; border-radius: .6cqw; background: var(--well); box-shadow: inset 0 .3cqw .7cqw rgba(0,0,0,.5), 0 0 0 .2cqw var(--line); font: 700 2.4cqw/1 var(--font-display); }
+.team.sel .pot { box-shadow: inset 0 .3cqw .7cqw rgba(0,0,0,.5), 0 0 0 .3cqw var(--gold); }
+.pot b { display: inline-block; font-weight: 700; }
+.pot b.bump { animation: bump .4s; }
+.pot span { color: var(--gold); font-size: 1.9cqw; }
+@keyframes bump { 40% { transform: scale(1.3); color: var(--gold); } }
+.acts { display: grid; grid-template-columns: 1fr 1fr; gap: .6cqw; }
+.btn { min-height: 1.9cqw; padding: 0 .5cqw; border-radius: .4cqw; border: .2cqw solid var(--line); background: transparent; color: var(--fg); font: 600 1cqw/1.1 var(--font-body); cursor: pointer; }
+.btn.primary { background: var(--gold); border-color: var(--gold); color: var(--gold-ink); font-weight: 700; }
+.btn:disabled { opacity: .4; cursor: not-allowed; }
+button:focus-visible { outline: .25cqw solid var(--gold); outline-offset: .2cqw; }
+
+/* Risultato e finestre */
+.toast { position: absolute; z-index: 20; left: 50%; top: 41%; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: .4cqw; padding: 1.4cqw 3.4cqw; border-radius: 1.2cqw; background: rgba(7,17,43,.93); box-shadow: 0 0 0 .25cqw var(--gold), 0 1.5cqw 3cqw rgba(0,0,0,.6); text-align: center; pointer-events: none; animation: pop .35s cubic-bezier(.2,1.3,.4,1) both; }
+.toast b { font: 700 6cqw/1 var(--font-display); letter-spacing: .06em; color: var(--gold); }
+.toast small { font: 600 1.8cqw/1.2 var(--font-body); color: var(--muted); }
+.toast[data-tone="hit"] b { color: #5be39a; }
+.toast[data-tone="miss"] b { color: #ff8b8f; }
+@keyframes pop { from { transform: translate(-50%, -50%) scale(.7); opacity: 0; } to { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
+.modal { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; background: rgba(7,17,43,.84); }
+.panel { display: grid; justify-items: center; gap: 1.4cqw; padding: 2.4cqw 4.4cqw; border-radius: 1.2cqw; text-align: center; background: linear-gradient(160deg, var(--board), #123a8e 60%, var(--board-edge)); box-shadow: 0 0 0 .25cqw var(--gold), 0 0 0 .5cqw var(--board-edge), 0 2cqw 4cqw -1.5cqw rgba(0,0,0,.75); }
+.panel h2 { margin: 0; font: 700 5cqw/1 var(--font-display); letter-spacing: .08em; text-transform: uppercase; color: var(--gold); }
+.panel p { margin: 0; font-size: 1.9cqw; }
+.panel .row { display: flex; gap: 1.2cqw; min-height: 4.6cqw; }
+.panel .btn { min-height: 4.6cqw; padding: 0 2.4cqw; font-size: 1.8cqw; }
+.card { width: 13cqw; height: 17cqw; perspective: 90cqw; }
+.card .in { position: relative; width: 100%; height: 100%; transition: transform .7s; transform-style: preserve-3d; }
+.card.flip .in { transform: rotateY(180deg); }
+.card .f { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 1cqw; backface-visibility: hidden; -webkit-backface-visibility: hidden; font: 700 8cqw/1 var(--font-display); box-shadow: 0 0 0 .25cqw var(--gold); }
+.card .f1 { background: var(--gold); color: var(--gold-ink); }
+.card .f2 { transform: rotateY(180deg); background: var(--paper); color: var(--ink); }
+@media (prefers-reduced-motion: reduce) { .card .in { transition: none; } .pot b.bump, .w.win, .toast { animation: none; } }
+.jolly { height: 1.6cqw; border: 0; border-radius: .4cqw; background: var(--gold); color: var(--gold-ink); font: 700 1.1cqw/1 var(--font-display); letter-spacing: .14em; text-transform: uppercase; cursor: pointer; animation: pop2 .35s; }
+.jolly:not(.on) { visibility: hidden; }
+@keyframes pop2 { from { transform: scale(.6); opacity: 0; } }
+</style>
+</head>
+<body>
+<main class="stage">
+  <h1>La Ruota della Fortuna</h1>
+  <svg id="wheel" viewBox="-106 -108 212 214" role="img" aria-label="Ruota della fortuna">
+    <circle r="104" fill="#0b2a6e" stroke="#f3b82b" stroke-width="2.5"/>
+    <g id="rot"></g>
+    <g id="hub" role="button" tabindex="0" aria-label="Gira la ruota">
+      <circle r="21" fill="#f3b82b" stroke="#0b2a6e" stroke-width="3"/>
+      <text id="hubt" y="5" text-anchor="middle" font-size="13" fill="#1d1400">GIRA</text>
+    </g>
+    <g id="ptr"><path d="M-8 -107 L8 -107 L0 -90 Z" fill="#e5484d" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></g>
+  </svg>
+  <section class="teams" id="teams" aria-label="Squadre"></section>
+  <div class="toast" id="toast" role="status" hidden></div>
+  <div class="modal" id="modal" hidden><div class="panel" id="panel"></div></div>
+</main>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  // 24 spicchi: numeri = stelle, P = Passa, B = Bancarotta, J = Jolly, M = Mistero
+  var ORDER = '1 P 3 5 2 B 4 1 M 3 P 2 10 1 4 B 2 3 J 1 5 P 2 3'.split(' ');
+  var STYLE = { '1': ['#b6cbe6', '#0d1a3a'], '2': ['#2d6fd6', '#fff'], '3': ['#15804a', '#fff'], '4': ['#1e9bd8', '#fff'], '5': ['#7b3fe4', '#fff'], '10': ['#ff8a1f', '#1d1400'], P: ['#0b2250', '#eaf0fb'], B: ['#e5484d', '#fff'], J: ['#f3b82b', '#1d1400'], M: ['#ffffff', '#0d1a3a'] };
+  var LABEL = { P: 'PASSA', B: 'BANCAROTTA', J: 'JOLLY FLORA', M: 'MISTERO' };
+  var rot = $('rot'), ptr = $('ptr'), hubT = $('hubt'), toastEl = $('toast'), modal = $('modal'), panel = $('panel'), teamsEl = $('teams');
+  var theta = 0, busy = false, sel = 0, stars = [0, 0, 0], jolly = [false, false, false], ac = null, toastT = 0;
+
+  function pt(a, r) { var t = a * Math.PI / 180; return (r * Math.sin(t)).toFixed(2) + ' ' + (-r * Math.cos(t)).toFixed(2); }
+  (function build() {
+    var h = '';
+    ORDER.forEach(function (k, i) {
+      var a0 = i * 15, a1 = a0 + 15, m = a0 + 7.5, s = STYLE[k], num = /^\d+$/.test(k);
+      h += '<path class="w" d="M0 0L' + pt(a0, 100) + 'A100 100 0 0 1 ' + pt(a1, 100) + 'Z" fill="' + s[0] + '" stroke="#07112b" stroke-width=".8"/>';
+      h += '<text transform="rotate(' + (m - 90) + ')" x="91" y="' + (num ? 4.6 : 3.6) + '" text-anchor="end" font-size="' + (num ? 13 : 10) + '" fill="' + s[1] + '">' + (num ? k + '\u2605' : LABEL[k]) + '</text>';
+    });
+    for (var i = 0; i < 24; i++) { var p = pt(i * 15, 101).split(' '); h += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="1.9" fill="#f3b82b"/>'; }
+    rot.innerHTML = h;
+  })();
+
+  for (var n = 1; n <= 3; n++) {
+    teamsEl.insertAdjacentHTML('beforeend', '<div class="team" data-i="' + (n - 1) + '"><button class="tname" type="button" aria-pressed="false">Squadra ' + n + '</button><div class="pot"><b>0</b><span>\u2605</span></div><div class="acts"><button class="btn add" type="button">Aggiungi stella</button><button class="btn buy" type="button">Compra vocale (\u22125)</button></div><button class="jolly" type="button" aria-label="Usa il Jolly Flora">Jolly Flora</button></div>');
+  }
+  function render() {
+    for (var i = 0; i < 3; i++) {
+      var t = teamsEl.children[i];
+      t.classList.toggle('sel', i === sel);
+      t.querySelector('.tname').setAttribute('aria-pressed', i === sel);
+      t.querySelector('.pot b').textContent = stars[i];
+      t.querySelector('.buy').disabled = stars[i] < 5;
+      t.querySelector('.jolly').classList.toggle('on', jolly[i]);
+    }
+  }
+  function bump(i) { var b = teamsEl.children[i].querySelector('.pot b'); b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); }
+  function addStars(i, k) { stars[i] = Math.max(0, stars[i] + k); render(); bump(i); }
+  teamsEl.addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    var i = +b.closest('.team').dataset.i;
+    if (b.classList.contains('tname')) { sel = i; render(); }
+    else if (b.classList.contains('add')) addStars(i, 1);
+    else if (b.classList.contains('buy') && stars[i] >= 5) addStars(i, -5);
+    else if (b.classList.contains('jolly')) { jolly[i] = false; render(); }
+    b.blur();
+  });
+  render();
+
+  function toast(big, small, tone) {
+    clearTimeout(toastT);
+    toastEl.innerHTML = '<small>' + small + '</small><b>' + big + '</b>';
+    toastEl.dataset.tone = tone || '';
+    toastEl.hidden = false;
+    toastEl.style.animation = 'none'; void toastEl.offsetWidth; toastEl.style.animation = '';
+    toastT = setTimeout(function () { toastEl.hidden = true; }, 2800);
+  }
+  function openModal(html) { busy = true; panel.innerHTML = html; modal.hidden = false; var b = panel.querySelector('.primary'); if (b) b.focus(); }
+  function closeModal() { modal.hidden = true; busy = false; }
+
+  function bankrupt(n) {
+    if (jolly[n]) { jolly[n] = false; render(); toast('JOLLY USATO', 'Squadra ' + (n + 1) + ' evita la Bancarotta e continua', ''); return; }
+    stars[n] = 0; sel = (n + 1) % 3; render(); bump(n);
+    toast('BANCAROTTA', 'Squadra ' + (n + 1) + ' azzerata, tocca a Squadra ' + (sel + 1), 'miss');
+    
+    
+  }
+  function mystery() {
+    var n = sel, win = Math.random() < 0.5;
+    openModal('<h2>Mistero</h2><p>Squadra ' + (n + 1) + ': che cosa si nasconde?</p><div class="card" id="card"><div class="in"><div class="f f1">?</div><div class="f f2" style="font-size:' + (win ? 6 : 2.1) + 'cqw">' + (win ? '10 \u2605' : 'BANCAROTTA') + '</div></div></div><div class="row" id="mrow"><button class="btn primary" id="rv" type="button">Scopri</button></div>');
+    $('rv').onclick = function () {
+      $('card').classList.add('flip'); $('mrow').innerHTML = '';
+      setTimeout(function () {
+        $('mrow').innerHTML = '<button class="btn primary" id="ct" type="button">Continua</button>';
+        var c = $('ct'); c.focus();
+        c.onclick = function () { closeModal(); if (win) { addStars(n, 10); toast('+10 \u2605', 'Squadra ' + (n + 1), 'hit'); } else bankrupt(n); };
+      }, 900);
+    };
+  }
+
+  function idxAt(th) { return Math.floor(((((-th) % 360) + 360) % 360) / 15); }
+  function tick() {
+    ptr.setAttribute('transform', 'rotate(-16 0 -107)');
+    setTimeout(function () { ptr.setAttribute('transform', 'rotate(0 0 -107)'); }, 60);
+    if (!ac) return;
+    try {
+      var o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+      o.type = 'triangle'; o.frequency.value = 880 + Math.random() * 90;
+      g.gain.setValueAtTime(0.07, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.04);
+      o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 0.05);
+    } catch (e) {}
+  }
+
+  function done(i) {
+    busy = false; hubT.textContent = 'GIRA';
+    rot.querySelectorAll('.w')[i].classList.add('win');
+    var k = ORDER[i], who = 'Squadra ' + (sel + 1);
+    if (/^\d+$/.test(k)) { addStars(sel, +k); toast('+' + k + ' \u2605', who, 'hit'); }
+    else if (k === 'P') {
+      var cur = sel;
+      if (jolly[cur]) { jolly[cur] = false; render(); toast('JOLLY USATO', 'Squadra ' + (cur + 1) + ' evita il Passa e continua', ''); }
+      else { sel = (sel + 1) % 3; render(); toast('PASSA', 'Squadra ' + (cur + 1) + ' passa la mano a Squadra ' + (sel + 1), 'miss'); }
+    }
+    else if (k === 'J') { var had = jolly[sel]; jolly[sel] = true; render(); toast('JOLLY FLORA', had ? who + ' lo aveva già' : who + ' lo tiene fino al prossimo Passa o Bancarotta', ''); }
+    else if (k === 'B') bankrupt(sel);
+    else mystery();
+  }
+
+  function spin() {
+    if (busy) return;
+    busy = true; hubT.textContent = '...'; toastEl.hidden = true;
+    rot.querySelectorAll('.w.win').forEach(function (w) { w.classList.remove('win'); });
+    if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
+    if (ac && ac.state === 'suspended') ac.resume();
+    var start = theta, total = (4 + Math.random() * 3) * 360 + Math.random() * 360, D = 9000 + Math.random() * 2000, t0 = null, last = idxAt(theta), lastTick = 0;
+    (function frame(ts) {
+      if (t0 === null) t0 = ts;
+      var p = Math.min(1, (ts - t0) / D);
+      theta = start + total * (1 - Math.pow(1 - p, 3.6));
+      rot.setAttribute('transform', 'rotate(' + theta.toFixed(2) + ')');
+      var i = idxAt(theta);
+      if (i !== last) { last = i; if (ts - lastTick > 32) { lastTick = ts; tick(); } }
+      if (p < 1) requestAnimationFrame(frame); else done(i);
+    })(performance.now());
+  }
+  $('hub').addEventListener('click', spin);
+  $('hub').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); spin(); } });
+  document.addEventListener('keydown', function (e) { if (e.code === 'Space' && modal.hidden) { e.preventDefault(); spin(); } });
+})();
+</script>
+</body>
+</html>

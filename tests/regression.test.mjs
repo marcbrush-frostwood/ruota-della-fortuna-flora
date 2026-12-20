@@ -1,0 +1,16 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import * as e from '../public/js/engine.js';
+const p=JSON.parse(fs.readFileSync(new URL('../seed/phrases.json',import.meta.url)))[0];
+const start=()=>e.startRound(e.initialState({rounds:1}),p,0);
+const spin=(s,c)=>{const r=e.applySpin(s,e.ORDER.indexOf(c),0);return e.finishSpin(r,r.animationUntil)};
+const own=(s,k)=>e.chooseJolly(e.activateJolly(s),k);
+const tie=(three=false)=>e.startTie(e.finishGame(e.revealSolution({...start(),stars:three?[5,5,5]:[5,5,0]},p)),p);
+test('Aiutino senza consonanti: messaggio pubblico, nessun consumo o blocco',()=>{let s=own(start(),'hint');s.tried=[...'BCDFGHJKLMNPQRSTVWXYZ'];s.board.rows=e.maskRows(e.phraseRows(p),s.tried);const r=e.useJolly(s,'hint',p);assert.equal(r.phase,'ready');assert.equal(r.powers.hint,'owned');assert.equal(r.lastEvent.type,'hintUnavailable');assert.deepEqual(r.board,s.board);assert.ok(e.correctSolution(r,p));});
+test('Aiutino valido, annullamento e riutilizzo',()=>{let s=e.useJolly(own(start(),'hint'),'hint',p);assert.equal(s.phase,'hint');assert.equal(e.guessLetter(s,p,'K')?.phase,'ready');s=e.cancelHint(s);assert.equal(s.powers.hint,'owned');assert.equal(s.phase,'ready');assert.equal(e.cancelHint(s),null);s=e.useJolly(s,'hint',p);const r=e.guessLetter(s,p,'T');assert.equal(r.board.found,5);assert.equal(r.stars[0],0);assert.equal(r.powers.hint,'used');});
+test('spareggio a due: esclusione, punti congelati e difesa finale',()=>{let s=tie();assert.equal(e.setActive(s,2),null);assert.equal(e.adjustStars(s,0,5),null);assert.equal(e.correctSolution({...s,active:2},p),null);assert.equal(e.finishGame({...s,phase:'roundEnded',winner:2}),null);s=e.setActive(s,1);s=e.finishGame(e.correctSolution(s,p));assert.deepEqual(s.finalWinners,[1]);assert.deepEqual(s.stars,[5,5,0]);});
+test('spareggio a tre e ripetizione senza vincitore',()=>{let s=tie(true);s=e.setActive(s,2);assert.equal(s.active,2);assert.deepEqual(e.finishGame(e.correctSolution(s,p)).finalWinners,[2]);assert.equal(e.finishGame(e.revealSolution(s,p)).phase,'tiePending');});
+test('correzione turno restituisce vocale non sfruttata senza trasferirla',()=>{let s=e.useJolly(own(start(),'vowel'),'vowel');s=e.setActive(s,1);assert.equal(s.freeVowel,undefined);assert.equal(s.powers.vowel,'owned');assert.equal(e.guessLetter(s,p,'A',true),null);});
+test('correzione turno annulla valore e doppio premio',()=>{let s=spin(own(start(),'double'),'3');s=e.useJolly(s,'double');s=e.setActive(s,1);assert.equal(s.double,undefined);assert.equal(s.pendingValue,undefined);assert.equal(s.powers.double,'owned');s=e.guessLetter(spin(s,'3'),p,'T');assert.equal(s.stars[1],15);});
+test('Mistero: stesso criterio per motore e pulsante',()=>{const s=spin(start(),'M');for(let i=0;i<3;i++){assert.equal(e.canSetActive(s,i),false);assert.equal(e.setActive(s,i),null);}assert.equal(e.canSetActive(start(),1),true);});

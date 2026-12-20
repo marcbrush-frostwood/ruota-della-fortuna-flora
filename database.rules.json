@@ -1,0 +1,72 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "conductors": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": false
+      }
+    },
+    "games": {
+      "$game": {
+        "public": {
+          ".read": "auth != null",
+          ".write": "auth != null && root.child('conductors').child(auth.uid).val() === true"
+        },
+        "private": {
+          ".read": "auth != null && root.child('conductors').child(auth.uid).val() === true",
+          ".write": "auth != null && root.child('conductors').child(auth.uid).val() === true"
+        },
+        "requests": {
+          "spin": {
+            ".read": "auth != null && root.child('conductors').child(auth.uid).val() === true",
+            ".write": "auth != null && (root.child('conductors').child(auth.uid).val() === true || (!data.exists() && newData.exists() && newData.hasChildren(['uid','turnId','kind']) && newData.child('uid').val() === auth.uid && newData.child('kind').val() === 'spin' && newData.child('turnId').isNumber() && newData.child('turnId').val() === root.child('games').child($game).child('public').child('turnId').val() && root.child('games').child($game).child('public').child('phase').val() === 'ready'))",
+            "$other": {
+              ".validate": "false"
+            },
+            "uid": {
+              ".validate": "true"
+            },
+            "turnId": {
+              ".validate": "true"
+            },
+            "kind": {
+              ".validate": "true"
+            },
+            "mode": {
+              ".validate": "newData.val() === 'manual' || newData.val() === 'auto'"
+            },
+            "drag": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3600"
+            },
+            "speed": {
+              ".validate": "newData.isNumber() && newData.val() >= 280 && newData.val() <= 1250"
+            },
+            ".validate": "newData.hasChildren(['mode']) && (newData.child('mode').val() === 'auto' || newData.hasChildren(['drag','speed']))"
+          },
+          "mystery": {
+            ".read": "auth != null && root.child('conductors').child(auth.uid).val() === true",
+            ".write": "auth != null && (root.child('conductors').child(auth.uid).val() === true || (!data.exists() && newData.exists() && newData.hasChildren(['uid','spinSeq','kind']) && newData.child('uid').val() === auth.uid && newData.child('kind').val() === 'mystery' && newData.child('spinSeq').isNumber() && newData.child('spinSeq').val() === root.child('games').child($game).child('public').child('spinSeq').val() && root.child('games').child($game).child('public').child('phase').val() === 'mystery'))",
+            "$other": {
+              ".validate": "false"
+            },
+            "uid": {
+              ".validate": "true"
+            },
+            "spinSeq": {
+              ".validate": "true"
+            },
+            "kind": {
+              ".validate": "true"
+            }
+          },
+          "jolly": {
+            ".read": "auth != null && root.child('conductors').child(auth.uid).val() === true",
+            ".write": "auth != null && (root.child('conductors').child(auth.uid).val() === true || (!data.exists() && newData.hasChildren(['uid','turnId','key']) && newData.child('uid').val() === auth.uid && newData.child('key').isString() && newData.child('turnId').val() === root.child('games').child($game).child('public').child('turnId').val() && root.child('games').child($game).child('public').child('active').val() === root.child('games').child($game).child('public').child('config').child('flora').val()))"
+          }
+        }
+      }
+    }
+  }
+}

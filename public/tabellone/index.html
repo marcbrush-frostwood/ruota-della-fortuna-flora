@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>La Ruota della Fortuna — Tabellone di Flora</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="/css/tabellone.css"><link rel="stylesheet" href="/css/common.css"></head>
+<body><main class="stage">
+  <span id="conn" class="connection offline">● Collegamento…</span>
+  <p class="count-badge" id="num"></p>
+  <section class="intro" id="intro" aria-label="Schermata iniziale"><div class="wheel" aria-hidden="true"></div><h2>La Ruota della Fortuna</h2><p class="sub">Edizione limitata</p><div class="name" id="name" role="img" aria-label="Flora Perini"></div><p class="waiting" id="welcome">In attesa che il conduttore avvii la partita…</p></section>
+  <h1>La Ruota della Fortuna</h1>
+  <section class="board" id="board" role="img" aria-label="Tabellone">
+    <div class="grid" id="grid"></div><div class="plate"><span id="clue"></span><span id="count">0 / 0 lettere</span></div>
+    <div class="xmark" id="xmark" hidden aria-hidden="true"><svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="14" stroke-linecap="round"><path d="M18 18L82 82M82 18L18 82"/></svg></div>
+  </section>
+  <div id="public-message" role="status" aria-live="polite">In attesa della partita…</div>
+  <div class="scorebar" id="scores" aria-label="Punteggi e Jolly"></div>
+  <div id="end-screen" hidden><h2>Fine della partita</h2><p id="final-message"></p><div class="scorebar" id="final-scores"></div></div>
+</main><script type="module" src="/js/tabellone.js"></script></body></html>
